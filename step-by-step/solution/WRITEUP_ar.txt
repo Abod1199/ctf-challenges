@@ -1,0 +1,161 @@
+==============================================================
+  Step by Step - الحل
+==============================================================
+  التصنيف  : Crypto
+  الصعوبة  : متوسط-صعب
+  الفلاغ   : flag{gl1phs_4nd_l13s_c4nt_st0p_m3}
+  الوهمي   : flag{n1c3_try_but_y0ur_41_l13d_t0_y0u}   (مش الفلاغ)
+==============================================================
+
+
+نظرة عامة
+---------
+    stage1.png  --(substitution برموز مخترعة)-------->  المفتاح = PETRAROSE
+    stage2.txt  --(Beaufort بالمفتاح PETRAROSE)------>  نص Base32
+    Base32      --(decode)------------------------->  نص Hex
+    بايتات الـHex = [الوهمي XOR 0x5A] + [الفلاغ الحقيقي XOR "PETRAROSE"]
+
+الفخ: الـbrute force بـXOR ببايت واحد بطلّع شي شكله فلاغ أول شي، وهو وهمي.
+الفلاغ الحقيقي بالبايتات اللي بعده، ومشفر بـXOR بمفتاح القفل الأول.
+
+
+القفل 1: رموز الحارس (stage1.png)
+---------------------------------
+كيف بشتغل:
+    كل رمز بمثل حرف إنجليزي واحد، ودايماً نفس الحرف. هاد اسمه
+    monoalphabetic substitution cipher. الرموز بتخبي شكل الحروف، بس ما
+    بتخبي أنماط اللغة: طول الكلمات، الحروف المكررة، وقديش كل حرف بتكرر.
+
+الخطوة 1: انسخ الرموز لحروف.
+    أول رمز بنسميه "a"، والرمز الجديد اللي بعده "b"، وهكذا. إذا الرمز
+    تكرر، بنستخدم نفس حرفه. وبنحافظ على الفراغات بين الكلمات.
+
+        abcd ebc efad ghccig ebc
+        fhj akelbmkd akhng khfdo
+        ebc akhh kdj lfpdeg ebc
+        gekqg krfsc ebc okec bc
+        dcscq gickng ef kdtfdc
+        rpe bc hckscg gmkhh guodg
+        vfq ebfgc abf ndfa bfa ef
+        qckj ebcm uv tfp lkd qckj
+        ebug ebcd ebc nct ug
+        iceqkqfgc
+
+الخطوة 2: حل الـsubstitution.
+    الصق النص بموقع quipqiup.com واضغط Solve. الموقع بقارن أنماط الكلمات
+    بقاموس. مثلاً "ebc" بتتكرر كثير وفيها 3 حروف مختلفة، فغالباً THE.
+    و"ghccig" نمطها 1-2-3-3-4-1، فبتطلع SLEEPS.
+
+    النتيجة:
+        WHEN THE TOWN SLEEPS THE OLD WATCHMAN WALKS ALONG THE WALL AND
+        COUNTS THE STARS ABOVE THE GATE HE NEVER SPEAKS TO ANYONE BUT HE
+        LEAVES SMALL SIGNS FOR THOSE WHO KNOW HOW TO READ THEM IF YOU CAN
+        READ THIS THEN THE KEY IS PETRAROSE
+
+    المفتاح = PETRAROSE
+
+
+القفل 2: طريقة الأدميرال (stage2.txt)
+-------------------------------------
+كيف بشتغل:
+    "مش طريقة الفرنسي" يعني مش Vigenere (المشفر = الرسالة + المفتاح).
+    "طريقة الأدميرال" يعني Sir Francis Beaufort، صاحب مقياس Beaufort
+    للريح. تشفير Beaufort بستخدم:
+
+        C = (K - P) mod 26        وللفك:   P = (K - C) mod 26
+
+    نفس العملية للتشفير والفك (reciprocal). إذا استخدمت Vigenere بالمفتاح
+    الصح، بطلعلك كلام فاضي، لأنه إشارة P بتنقلب.
+    بس الحروف بتتغير. الأرقام و"=" بضلوا زي ما هم، والمفتاح بمشي بس مع
+    الحروف.
+
+الخطوات:
+    dcode.fr -> Beaufort Cipher -> الصق stage2.txt -> المفتاح PETRAROSE
+    غيّر إعداد الناتج ليحافظ على حالة الحروف والرموز
+    (بالصفحة الفرنسية: "Format du texte clair" = "Conserve (casse et ponctuation)")،
+    وإلا dcode بشيل الأرقام وبتخرب الخطوة الجاية.
+
+    النتيجة (Base32):
+        GNRTGNRTMIZWIMRRGM2DMYRTHE3DSMBVGJSTEOBSGMYDKMZYGJTDEZJQGUZDGNTB
+        GJTDEOBQGU3GKNTCGA2TGNRWMI3DSM3FGA2TEZJWMEYDKMRTGZQTEZRSG4ZTMMRZ
+        GM2TGNJTMEZTKMRTGYZDGNJTHAZTMMDCGY3DEZRTGYYTAM3GG42DMMZTGYYGEMZR
+        G42TGYZTMIYGGMZWGI2DONJSGQYGIMTDGYYTGMQ=
+        (بالناتج الحقيقي بكون سطر واحد)
+
+
+القفل 3: 32 رمز
+---------------
+كيف بشتغل:
+    Base32 بستخدم بس A-Z و2-7 (32 رمز). كل رمز بحمل 5 بت (2^5 = 32)،
+    فكل 5 بايتات بصيروا 8 رموز، وبنكمل الناقص بـ"=".
+
+    CyberChef -> From Base32. النتيجة نص hex (0-9 وa-f بس)، وكل حرفين
+    بمثلوا بايت واحد:
+
+        3c363b3d21346b3969052e282305382f2e05236a2f28056e6b05366b693e052e6a
+        05236a2f27362935353a3523623538360b662f36103f7463360b31753c3b0c3624
+        75240d2c6132
+
+
+القفل 4: البايت الواحد... والفخ
+-------------------------------
+كيف بشتغل XOR:
+    XOR بقارن البتات: إذا متشابهين بطلع 0، وإذا مختلفين بطلع 1.
+    (الرسالة XOR المفتاح) XOR المفتاح = الرسالة، يعني نفس العملية بتشفر
+    وبتفك. وإذا المفتاح بايت واحد، في بس 256 احتمال.
+
+الخطوة 1: جرّب كل البايتات.
+    CyberChef: From Hex -> XOR Brute Force (crib: flag{)
+
+        Key = 5a: flag{n1c3_try_but_y0ur_41_l13d_t0_y0u}lsoo`oy8oblQ<ulJe...
+
+    الفلاغ نفسه بحكيلك إنه فخ، والبايتات بعد الـ"}" لسا خربانة. يعني في
+    جزء لسا مشفر.
+
+الخطوة 2: استخدم اللي معك.
+    المفتاح PETRAROSE استخدمناه مرة بس. البايتات الباقية مشفرة بـXOR بمفتاح
+    بتكرر: أول بايت مع 'P'، الثاني مع 'E'، ... والبايت العاشر برجع مع 'P'
+    (زي Vigenere بس على البايتات).
+
+    الفلاغ الوهمي 38 حرف = 38 بايت، فبنشيل أول 38 بايت:
+
+    وصفة CyberChef:
+        From Hex
+        Drop bytes   (Start: 0, Length: 38)
+        XOR          (Key: PETRAROSE، والنوع UTF8)
+
+    النتيجة: flag{gl1phs_4nd_l13s_c4nt_st0p_m3}
+
+    إذا بلّشت قبل أو بعد ولو ببايت واحد، كل شي بخرب، لأنه كل بايت رح
+    ينعمل XOR بالحرف الغلط من المفتاح.
+
+
+سكربت الحل (Python، الأقفال 2-4)
+--------------------------------
+
+    import base64
+    KEY = "PETRAROSE"                         # from lock 1
+
+    c = open("stage2.txt").read().strip()
+    out, i = "", 0
+    for ch in c:                              # lock 2: Beaufort P = K - C
+        if ch.isalpha():
+            out += chr((ord(KEY[i % len(KEY)]) - ord(ch)) % 26 + 65); i += 1
+        else:
+            out += ch
+    data = bytes.fromhex(base64.b32decode(out).decode())   # lock 3
+
+    print(bytes(b ^ 0x5A for b in data[:38]))              # decoy
+    rest = data[38:]
+    print(bytes(b ^ ord(KEY[i % len(KEY)]) for i, b in enumerate(rest)))
+
+
+شو تعلمنا
+---------
+  - الـsubstitution بخبي الأشكال مش الأنماط. أنماط الكلمات وتكرار الحروف
+    بتكسره، مهما كانت الرموز.
+  - Beaufort شكله زي Vigenere بس بطرح بدل ما يجمع، ونفس الدالة بتشفر
+    وبتفك.
+  - Base32 والـhex encoding مش تشفير.
+  - أول شي شكله فلاغ مش دايماً هو الجواب. تأكد إنك استخدمت كل المعلومات،
+    وإنه ما ضل بايتات ما فهمت شو هي.
