@@ -1,0 +1,56 @@
+==============================================================
+  Moonlight - الحل
+==============================================================
+  التصنيف  : Stego + Crypto
+  الصعوبة  : صعب جداً
+  الفلاغ   : flag{st3g0_x0r_ch4ch4_l4y3r3d_d3f3ns3}
+  الوهمي   : flag{you_looked_but_didnt_dig}   (بميتاداتا الصورة)
+==============================================================
+
+نظرة عامة
+---------
+صورة PNG فيها 4 طبقات:
+  1. فلاغ وهمي بميتاداتا الصورة (سهل تلاقيه، غلط).
+  2. البيانات الحقيقية مخبّاة بآخر بت (LSB) من القناة الحمراء.
+  3. البيانات دي مشفّرة AES-256-CBC (iv + ciphertext)، مش نص عادي.
+  4. عبارة المفتاح مقسّمة: تلميح بالميتاداتا + أبعاد الصورة.
+
+الخطوة 1 - الميتاداتا
+---------------------
+    exiftool moonlight.png     (أو: Image.open(...).info بـ PIL)
+الحقول:
+    Comment = nothing to see here... or is there?
+    Author  = vaultcorp-????-moonlight          <- تلميح المفتاح
+    flag    = flag{you_looked_but_didnt_dig}     <- وهمي، مش الفلاغ
+
+الخطوة 2 - استخراج الـ LSB
+--------------------------
+البيانات الحقيقية بآخر بت من القناة الحمراء لكل بكسل، من اليسار لليمين،
+ومن فوق لتحت. أول 16 بت = طول البيانات (بالبايت)، والباقي = البيانات.
+    from PIL import Image
+    px = list(Image.open("moonlight.png").convert("RGB").getdata())
+    bits = ''.join(str(p[0]&1) for p in px)
+    plen = int(bits[:16],2)
+    data = bits[16:16+plen*8]
+    payload = bytes(int(data[i:i+8],2) for i in range(0,len(data),8))
+    iv, ct = payload[:16], payload[16:]
+
+الخطوة 3 - تركيب المفتاح
+------------------------
+Author = vaultcorp-????-moonlight. الـ ???? هي أبعاد الصورة:
+    W,H = Image.open("moonlight.png").size      # 320 x 240
+    passphrase = f"vaultcorp-{W}x{H}-moonlight".encode()
+    key = sha256(passphrase).digest()
+
+الخطوة 4 - فك التشفير
+---------------------
+    pt = unpad(AES.new(key, AES.MODE_CBC, iv).decrypt(ct), 16)
+    # REAL:flag{st3g0_x0r_ch4ch4_l4y3r3d_d3f3ns3}
+
+الدروس المستفادة
+----------------
+  - الميتاداتا أول مكان تدوّر فيه، وأول مكان بينخدعك.
+  - الـ LSB stego بيخبّي البيانات بشكل غير مرئي بالبكسلات؛ إعادة الضغط
+    (JPEG/WebP) بتدمّرها - دايماً وزّع هيك صور جوّا ZIP.
+  - التلميحات غالباً مبعثرة: جزء بالميتاداتا، وجزء بخصائص الملف نفسه
+    (هون، الأبعاد).
