@@ -1,0 +1,25 @@
+The Baker's Last Letter
+=======================
+
+Grandpa Khalil ran the oldest bakery in Salt for forty years. Every morning,
+before the sun came up, he baked one special loaf for each of his
+grandchildren: Lina, Omar, Yazan, Sara, Hadi, Rami and Noor. "Each loaf," he
+used to say, "moves my love one step further down the road."
+
+Grandpa had strange habits. He never read a letter the normal way. He always
+started from the very last letter on the page and walked his eyes back to the
+first one. "The end of a story," he said, "is where the truth hides."
+
+He also wrapped everything he cared about in dough - exactly sixty-four folds,
+never more, never less. But even his folds were not like anyone else's. His
+flour jars stood on three shelves: the bottom shelf held the jars numbered
+0 to 9, the middle shelf held the small jars labelled a to z, and the top
+shelf held the big jars labelled A to Z. Two odd jars, "+" and "/", always
+sat at the very end. "I count my folds from the bottom shelf up," he laughed,
+"never the way the schoolbooks do."
+
+When Grandpa passed away, we found a small note tucked inside his flour jar
+(note.png). Under it, in his shaky handwriting:
+
+"Unfold it the way I taught you, read it the way I read, and walk back the
+steps I gave to each of my grandchildren."
