@@ -1,0 +1,6 @@
+pillow
+pycryptodome
+gmpy2
+sympy
+cysignals
+fpylll
