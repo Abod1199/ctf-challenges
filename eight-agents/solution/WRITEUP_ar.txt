@@ -1,0 +1,127 @@
+==============================================================
+  Eight Agents - الحل
+==============================================================
+  التصنيف  : Crypto
+  الصعوبة  : متوسط-صعب
+  الفلاغ   : flag{h4st4d_br04dc4st_c4ught_y0u}
+  الوهمي   : flag{sh4r3d_pr1m3s_br0k3_th3_c0d3}   (مش الفلاغ)
+==============================================================
+
+
+كيف بشتغل RSA (باختصار)
+-----------------------
+    1. بنختار عددين أوليين كبار p و q.  n = p * q
+    2. المفتاح العام  = (n, e)        غالباً e = 65537
+    3. المفتاح الخاص = d = e^-1 mod (p-1)(q-1)
+    4. التشفير: c = m^e mod n      الفك: m = c^d mod n
+
+أمان RSA كله قائم على إنه صعب جداً تطلّع p و q من n.
+
+
+الخطوة 1: افحص المفاتيح
+-----------------------
+    for i in 1 2 3 4 5 6 7 8; do echo "agent$i:"; \
+      openssl rsa -pubin -in agent$i.pem -text -noout | grep Exponent; done
+
+    العملاء 2 و5 و7 عندهم e = 3، والباقي 65537. خلي هاي المعلومة ببالك.
+
+
+الخطوة 2: عدد أولي مشترك (gcd)
+-------------------------------
+كيف بشتغل:
+    إذا مفتاحين انعملوا بعشوائية ضعيفة، ممكن يشتركوا بعدد أولي:
+        n3 = p * q3      n6 = p * q6
+    فبكون gcd(n3, n6) = p. خوارزمية إقليدس بتحسب الـgcd بأجزاء من الثانية
+    حتى لأعداد 1024 بت، وما بنحتاج نحلل n أبداً. (بـ2012 باحثين لقوا آلاف
+    الأجهزة الحقيقية على الإنترنت بتشارك أعداد أولية.)
+
+السكربت (بدون مكتبات خارجية):
+
+    import itertools, subprocess
+    from math import gcd
+
+    n = {}
+    for a in range(1, 9):
+        out = subprocess.run(["openssl", "rsa", "-pubin", "-in", f"agent{a}.pem",
+                              "-modulus", "-noout"],
+                             capture_output=True, text=True).stdout
+        n[a] = int(out.strip().split("=")[1], 16)
+
+    for a, b in itertools.combinations(n, 2):
+        if gcd(n[a], n[b]) > 1:
+            print(f"agent{a} and agent{b} share a prime!")
+
+    النتيجة: العميل 3 والعميل 6 بشتركوا بعدد أولي.
+
+
+الخطوة 3: اكسر العميل 3 و6
+--------------------------
+    p = gcd(n3, n6)،  q = n / p،  phi = (p-1)(q-1)،  d = pow(65537, -1, phi)
+    m = pow(c, d, n)   حيث c = int.from_bytes(agentN.enc, "big")
+
+    agent3: Agent 3 report: vault code confirmed.
+            flag{sh4r3d_pr1m3s_br0k3_th3_c0d3}
+            P.S. real orders went to 2, 5 and 7 - same words.
+    agent6: Agent 6: nothing to report. Weather is fine in Amman.
+            Coffee is still bad.
+
+    فلاغ العميل 3 وهمي. الـP.S. بتأشر على العملاء 2 و5 و7، وهم نفسهم اللي
+    عندهم e = 3، وبتحكي إنهم استلموا نفس الكلام.
+
+
+الخطوة 4: هجوم Hastad Broadcast
+-------------------------------
+كيف بشتغل:
+    نفس الرسالة m انبعتت بـe = 3 وبدون padding:
+        c2 = m^3 mod n2،   c5 = m^3 mod n5،   c7 = m^3 mod n7
+
+    مبرهنة الباقي الصيني (CRT): إذا بتعرف باقي قسمة رقم على عدة أعداد
+    ما بينهم عوامل مشتركة، بتقدر تطلّع باقي قسمته على حاصل ضربهم.
+    (مثال: x mod 3 = 2 و x mod 5 = 3  ->  x mod 15 = 8.)
+
+    الـCRT بتعطينا  x = m^3 mod (n2 * n5 * n7).
+    وبما إنه m أصغر من كل n، يعني m^3 أصغر من n2 * n5 * n7، فالـmod ما
+    عمل شي: x هو m^3 بالضبط. بناخد جذر تكعيبي عادي وبتطلع m.
+
+    ملاحظة: الرسالة طويلة كفاية بحيث m^3 أكبر من كل n لحاله، فالجذر
+    التكعيبي لرسالة وحدة ما بنفع. لازم الثلاثة مع بعض.
+
+السكربت:
+
+    agents = [2, 5, 7]
+    # n[a] بنقرأها بـopenssl زي الخطوة 2
+    c = {a: int.from_bytes(open(f"agent{a}.enc", "rb").read(), "big")
+         for a in agents}
+
+    N = n[2] * n[5] * n[7]
+    x = 0
+    for a in agents:
+        Ni = N // n[a]
+        x += c[a] * Ni * pow(Ni, -1, n[a])
+    x %= N
+
+    lo, hi = 0, 1 << (x.bit_length() // 3 + 2)    # integer cube root
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if mid ** 3 < x: lo = mid + 1
+        else: hi = mid
+    m = lo
+    print(m ** 3 == x)
+    print(m.to_bytes((m.bit_length() + 7) // 8, "big").decode())
+
+    النتيجة:
+        True
+        ORDERS: meet at the citadel at dawn and bring the old key.
+        flag{h4st4d_br04dc4st_c4ught_y0u}
+
+    (الجذر بالـfloat زي x ** (1/3) بغلط، لأنه الرقم حوالي 2200 بت.
+    الـbinary search، أو gmpy2.iroot(x, 3)، بيعطوا الجذر بالضبط.)
+
+
+شو تعلمنا
+---------
+  - العشوائية الضعيفة بتدمر RSA: مفتاحين بشتركوا بعدد أولي بنكسروا بـgcd
+    واحد.
+  - e صغير بدون padding خطير لما نفس الرسالة تنبعت لكذا شخص (Hastad).
+    RSA الحقيقي دايماً بستخدم padding زي OAEP.
+  - اقرأ الرسائل المفكوكة لآخرها، أول فلاغ ممكن يكون وهمي.
